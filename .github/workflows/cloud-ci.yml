@@ -1,0 +1,25 @@
+name: cloud-ci
+
+on:
+  pull_request:
+    paths:
+      - 'cloud/**'
+      - 'core/pkg/mig/**'
+      - 'openapi/mig.cloud.v0.1.yaml'
+      - '.github/workflows/cloud-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'cloud/**'
+      - 'core/pkg/mig/**'
+      - 'openapi/mig.cloud.v0.1.yaml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - run: go test ./conformance/harness -run 'TestInvokeCancelAndQuota|TestPublishSubscribeReplay'

@@ -1,0 +1,32 @@
+name: core-ci
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'core/**'
+      - 'conformance/**'
+      - 'adapters/**'
+      - 'sdk/go/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/core-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'core/**'
+      - 'conformance/**'
+      - 'adapters/**'
+      - 'sdk/go/**'
+      - 'go.mod'
+      - 'go.sum'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./core/... ./conformance/harness ./adapters/mcp ./sdk/go/...

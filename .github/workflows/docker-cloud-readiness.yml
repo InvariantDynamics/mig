@@ -1,0 +1,58 @@
+name: docker-cloud-readiness
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/docker-cloud-readiness.yml'
+      - '.github/workflows/docker-cloud-image-template.yml'
+      - 'README.md'
+      - 'docs/**'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/docker-cloud-readiness.yml'
+      - '.github/workflows/docker-cloud-image-template.yml'
+      - 'README.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate required Docker secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -z "${{ secrets.DOCKER_BUILD_CLOUD_BUILDER }}" ] && missing+=("DOCKER_BUILD_CLOUD_BUILDER")
+          [ -z "${{ secrets.DOCKERHUB_NAMESPACE }}" ] && missing+=("DOCKERHUB_NAMESPACE")
+          [ -z "${{ secrets.DOCKERHUB_USERNAME }}" ] && missing+=("DOCKERHUB_USERNAME")
+          [ -z "${{ secrets.DOCKERHUB_TOKEN }}" ] && missing+=("DOCKERHUB_TOKEN")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Missing required repository secrets: ${missing[*]}"
+            echo "Configure Docker Build Cloud + Docker Hub secrets before using image workflows."
+            exit 1
+          fi
+
+      - name: Docker Hub login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Setup Docker Buildx (Build Cloud)
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: cloud
+          endpoint: ${{ secrets.DOCKER_BUILD_CLOUD_BUILDER }}
+          install: true
+
+      - name: Verify Build Cloud endpoint connectivity
+        run: docker buildx inspect --bootstrap
